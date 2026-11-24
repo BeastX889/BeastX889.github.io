@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PopCalm Documentation</title>
+<style>
+  :root { --bg:#12101f; --card:#1d1a30; --ink:#f4f1fb; --muted:#beb6d6; --accent:#a78bfa; --pink:#ff6b9d; --line:#352d55; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .wrap { max-width:880px; margin:0 auto; padding:32px 16px 64px; }
+  header { border-bottom:1px solid var(--line); padding-bottom:20px; margin-bottom:24px; }
+  h1 { margin:0; font-size:34px; } h1 span { color:var(--accent); }
+  .sub { color:var(--muted); margin:4px 0 0; }
+  nav { display:flex; flex-wrap:wrap; gap:8px; margin:20px 0 8px; }
+  nav a { color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:999px; padding:4px 12px; text-decoration:none; font-size:14px; }
+  nav a:hover { border-color:var(--accent); }
+  h2 { color:var(--accent); margin-top:40px; font-size:24px; border-bottom:1px solid var(--line); padding-bottom:6px; }
+  h3 { color:var(--pink); margin-bottom:4px; }
+  code { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:1px 6px; font:14px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+  pre { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; overflow-x:auto; }
+  pre code { background:none; border:0; padding:0; }
+  table { width:100%; border-collapse:collapse; margin:12px 0; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  .note { background:var(--card); border-left:4px solid var(--accent); padding:10px 14px; border-radius:6px; }
+  a { color:var(--accent); }
+  footer { margin-top:48px; color:var(--muted); font-size:14px; border-top:1px solid var(--line); padding-top:16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Pop<span>Calm</span></h1>
+  <p class="sub">Flutter Fidget Toys App - Source Code - Version 1.0.0 - by LumioLab</p>
+  <nav>
+    <a href="#features">Features</a><a href="#requirements">Requirements</a><a href="#run">Run</a>
+    <a href="#rebrand">Rebrand</a><a href="#add-toy">Add a toy</a><a href="#publish">Publish</a>
+    <a href="#structure">File structure</a><a href="#changelog">Changelog</a><a href="#support">Support</a>
+  </nav>
+</header>
+
+<p>PopCalm is a complete Android fidget and antistress app built with Flutter. It contains nine toys with real click sounds and strong native haptics, a daily streak and stats, and an optional one-time Pro unlock. Everything runs offline.</p>
+
+<h2 id="features">Features</h2>
+<table>
+  <tr><th>Toy</th><th>What it does</th></tr>
+  <tr><td>Pop It</td><td>Rainbow pop-it board; pop all bubbles and it flips over. 5 colourways.</td></tr>
+  <tr><td>Bubble Wrap</td><td>Endless popping; bubbles re-inflate after a few seconds.</td></tr>
+  <tr><td>Spinner</td><td>Fidget spinner with fling physics, RPM readout and bearing clicks.</td></tr>
+  <tr><td>Switch Board</td><td>Switches, sliders, a rotary knob and a big red button.</td></tr>
+  <tr><td>Plasma Touch</td><td>Bend glowing ribbons of light with your fingers.</td></tr>
+  <tr><td>Zen Sand</td><td>Rake a sand garden; shake the phone to smooth it.</td></tr>
+  <tr><td>Squish Ball</td><td>Press to squash, fling to wobble.</td></tr>
+  <tr><td>Liquid Lamp (Pro)</td><td>Goo blobs that merge and split.</td></tr>
+  <tr><td>Gears (Pro)</td><td>Turn one gear and the whole train follows.</td></tr>
+</table>
+<ul>
+  <li><strong>Native haptics</strong> - a Kotlin MethodChannel drives <code>VibrationEffect</code> directly, with composition primitives where the phone supports them.</li>
+  <li><strong>Haptic Studio</strong> - 9 vibration patterns.</li>
+  <li><strong>Sound Room</strong> - 5 sound packs (Silicone, Bamboo, Walnut, Ceramic, Crystal), 54 bundled WAV files, played natively for low latency.</li>
+  <li><strong>Streaks and stats</strong> - daily streak on the home screen, today's toy badge, a stats screen with pops and minutes.</li>
+  <li><strong>Settings</strong> - vibration on/off and strength, sound on/off, stored on the device.</li>
+  <li><strong>Pro unlock</strong> - one-time Google Play Billing product via <code>in_app_purchase</code>, with restore and offline cache.</li>
+  <li>Material 3 dark theme, edge-to-edge layout, no ads, no accounts, no analytics, one permission (<code>VIBRATE</code>).</li>
+  <li>20 widget tests.</li>
+</ul>
+
+<h2 id="requirements">Requirements</h2>
+<ul>
+  <li>Flutter 3.41 or newer (stable channel), Dart 3.11 or newer</li>
+  <li>Android Studio or the Android SDK command-line tools, JDK 17</li>
+  <li>Android 7.0+ device or emulator (minSdk 24, Flutter's default)</li>
+</ul>
+<p class="note">The project targets Android. The haptics and sound engine live in <code>MainActivity.kt</code>, so an iOS port would need a Swift version of the same channel.</p>
+
+<h2 id="run">How to run</h2>
+<pre><code>flutter pub get
+flutter run          # on a connected device or emulator
+flutter analyze      # static checks
+flutter test         # widget tests</code></pre>
+
+<h2 id="rebrand">How to rebrand</h2>
+<h3>1. Package id</h3>
+<p>The project ships as <code>com.example.popcalm</code>. Search and replace <code>com.example.popcalm</code> with your own id across the project. It appears in:</p>
+<ul>
+  <li><code>android/app/build.gradle.kts</code> - <code>namespace</code> and <code>applicationId</code></li>
+  <li><code>android/app/src/main/kotlin/com/example/popcalm/MainActivity.kt</code> - the <code>package</code> line and the two channel names</li>
+  <li><code>lib/*.dart</code> - the <code>MethodChannel</code> / <code>EventChannel</code> names (must match <code>MainActivity.kt</code>)</li>
+</ul>
+<p>Then move <code>MainActivity.kt</code> to the folder that matches the new package (for example <code>kotlin/com/yourco/yourapp/</code>).</p>
+<h3>2. App name</h3>
+<p>Change <code>android:label</code> in <code>android/app/src/main/AndroidManifest.xml</code> and <code>title:</code> in <code>lib/main.dart</code>. The home screen header text is in <code>HomeScreen</code> in the same file.</p>
+<h3>3. Icon</h3>
+<p>Replace the images in <code>assets/icon/</code> (<code>icon.png</code>, <code>icon_bg.png</code>, <code>icon_fg.png</code>, <code>icon_mono.png</code>; 1024x1024 recommended, SVG sources included), then run:</p>
+<pre><code>dart run flutter_launcher_icons</code></pre>
+<p>The settings for this live in the <code>flutter_launcher_icons:</code> block of <code>pubspec.yaml</code>.</p>
+<h3>4. Colours</h3>
+<p>The seed colour (<code>0xFF7C6CF6</code>) and background (<code>0xFF12101F</code>) are set in <code>ThemeData</code> in <code>lib/main.dart</code>. Each toy card has its own two-colour gradient in the <code>_toys</code> list in the same file.</p>
+<h3>5. Pro unlock</h3>
+<p>Set <code>Billing.productId</code> in <code>lib/billing.dart</code> to the one-time product id you create in Play Console, and the fallback price text <code>Pro.priceLabel</code> in <code>lib/pro.dart</code>. The real, localised price is read from Google Play at runtime. To make every toy free, remove <code>isPro: true</code> and the <code>ProToyGate</code> wrapper from the toy entries.</p>
+
+<h2 id="add-toy">How to add a toy</h2>
+<ol>
+  <li>Create <code>lib/toys/my_toy.dart</code> with a screen widget. Return a <code>ToyScaffold</code> (defined in <code>main.dart</code>) for the shared app bar and background.</li>
+  <li>From your gesture handlers call <code>Haptics</code> for vibration, <code>Sfx.play(...)</code> for sound and <code>Stats.bump('key')</code> to count interactions.</li>
+  <li>Import the file in <code>lib/main.dart</code> and add an entry to the <code>_toys</code> list:</li>
+</ol>
+<pre><code>_Toy(
+  title: 'My Toy',
+  subtitle: 'Short tagline',
+  emoji: '🎈',
+  colors: const [Color(0xFF4E9AF1), Color(0xFF3D5EDB)],
+  builder: (_) => const MyToyScreen(),
+),</code></pre>
+<p>For a Pro-only toy add <code>isPro: true</code> and wrap the screen in <code>ProToyGate(toyName: 'My Toy', child: MyToyScreen())</code>.</p>
+
+<h2 id="publish">How to publish to Google Play</h2>
+<ol>
+  <li>Create an upload keystore:
+<pre><code>keytool -genkey -v -keystore ~/upload-keystore.jks -keyalg RSA \
+  -keysize 2048 -validity 10000 -alias upload</code></pre></li>
+  <li>Create <code>android/key.properties</code> (keep it out of version control; it is already in <code>.gitignore</code>):
+<pre><code>storePassword=YOUR_STORE_PASSWORD
+keyPassword=YOUR_KEY_PASSWORD
+keyAlias=upload
+storeFile=/absolute/path/to/upload-keystore.jks</code></pre>
+  When this file is missing, release builds fall back to debug signing, so the project always compiles.</li>
+  <li>Bump <code>version:</code> in <code>pubspec.yaml</code> and build the bundle:
+<pre><code>flutter build appbundle --release</code></pre></li>
+  <li>Upload <code>build/app/outputs/bundle/release/app-release.aab</code> in Play Console. If you keep the Pro unlock, create the matching one-time product (same id as <code>Billing.productId</code>).</li>
+</ol>
+
+<h2 id="structure">File structure</h2>
+<pre><code>lib/
+  main.dart             app entry, theme, home grid, toy list
+  toys/                 one file per toy screen (9 files)
+  haptics.dart          vibration engine (MethodChannel)
+  haptic_patterns.dart  vibration recipes
+  haptic_studio.dart    pattern picker screen
+  sfx.dart              sound effects player
+  sound_packs.dart      sound pack definitions
+  sound_room.dart       sound pack picker screen
+  pop_it_themes.dart    Pop It colourways
+  stats.dart            counters and daily streak
+  stats_screen.dart     stats screen
+  daily.dart            today's toy pick
+  settings_screen.dart  settings
+  billing.dart          Google Play Billing
+  pro.dart              Pro entitlement cache
+  paywall.dart          Pro sheet
+  pro_toy_gate.dart     lock screen for Pro toys
+android/                Android project; MainActivity.kt holds the native channel
+assets/sfx/             54 WAV sound effects
+assets/icon/            launcher icon sources (PNG + SVG)
+test/widget_test.dart   widget tests
+tool/                   gen_sfx.py (sound generator), render_icon.py (icon renderer)
+documentation/          this file</code></pre>
+
+<h2 id="changelog">Changelog</h2>
+<p><strong>v1.0.0</strong> - Initial release.</p>
+
+<h2 id="support">Support</h2>
+<p>Questions or issues: contact LumioLab via the marketplace comments.</p>
+
+<footer>PopCalm v1.0.0 - LumioLab</footer>
+</div>
+</body>
+</html>
