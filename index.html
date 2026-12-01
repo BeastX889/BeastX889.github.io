@@ -1,13 +1,64 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>LumioLab</title>
-<noscript><meta http-equiv="refresh" content="0; url=https://lumiolab.itch.io/"></noscript>
-<script>
-window.goatcounter = {no_onload: true};
-var DEST = "https://lumiolab.itch.io/", done = false;
-function go() { if (!done) { done = true; location.replace(DEST); } }
-setTimeout(go, 1200);
-</script>
-<script async src="//gc.zgo.at/count.js" data-goatcounter="https://lumiolab.goatcounter.com/count"
- onload="try { goatcounter.count({path: "/", event: false}); } catch (e) {} setTimeout(go, 350)" onerror="go()"></script>
-<style>body{background:#111;color:#ccc;font:16px system-ui;display:grid;place-items:center;height:100vh;margin:0}a{color:#e8c25a}</style>
-</head><body><p>Opening <a href="https://lumiolab.itch.io/">LumioLab</a>…</p></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LumioLab</title>
+<meta name="description" content="LumioLab is a small studio making animated pixel art, game kits and small games.">
+<style>
+  :root { --bg:#111214; --card:#1b1d21; --ink:#e7e4dc; --mute:#a4a09a; --gold:#e8c25a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width:960px; margin:0 auto; padding:48px 16px 64px; }
+  header { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+  .logo { font-weight:800; font-size:24px; letter-spacing:.5px; }
+  .logo span { color:var(--gold); }
+  nav a { color:var(--mute); text-decoration:none; margin-left:20px; }
+  nav a:hover { color:var(--ink); }
+  h1 { font-size:clamp(30px,5vw,46px); line-height:1.15; margin:56px 0 16px; }
+  .lead { color:var(--mute); max-width:640px; font-size:19px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; margin:48px 0; }
+  .grid figure { margin:0; background:var(--card); border-radius:12px; padding:16px; display:grid; place-items:center; aspect-ratio:1; }
+  .grid img { max-width:100%; max-height:100%; image-rendering:pixelated; }
+  h2 { font-size:24px; margin:48px 0 12px; }
+  .cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; }
+  .card { background:var(--card); border-radius:12px; padding:20px; }
+  .card h3 { margin:0 0 6px; font-size:18px; }
+  .card p { margin:0; color:var(--mute); font-size:15px; }
+  footer { margin-top:64px; color:var(--mute); font-size:14px; border-top:1px solid #2a2d33; padding-top:20px; }
+  footer a { color:var(--gold); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Lumio<span>Lab</span></div>
+    <nav><a href="#about">About</a><a href="products.html">Products</a><a href="#contact">Contact</a></nav>
+  </header>
+
+  <h1>Animated pixel art, built to drop into your game.</h1>
+  <p class="lead">LumioLab is a small independent studio. We make animated pixel-art characters, monsters, weapons and effects for 2D games, plus game kits and small games of our own.</p>
+
+  <div class="grid">
+    <figure><img src="img/sigrun_idle.gif" alt="Pixel-art fighter in an idle stance" loading="lazy"></figure>
+    <figure><img src="img/sigrun_attack_spear.gif" alt="Pixel-art fighter attacking with a spear" loading="lazy"></figure>
+    <figure><img src="img/wendigo_stance.gif" alt="Pixel-art monster in a fighting stance" loading="lazy"></figure>
+    <figure><img src="img/ancient-arms.gif" alt="Animated pixel-art weapons" loading="lazy"></figure>
+  </div>
+
+  <h2 id="about">How we work</h2>
+  <div class="cols">
+    <div class="card"><h3>Made from code</h3><p>Every sprite sheet comes out of our own code-driven pipeline, so whole families of assets share one style, one palette and one scale.</p></div>
+    <div class="card"><h3>Ready for engines</h3><p>Sliced sheets, pivots at the feet, animation clips and demo scenes for Unity and Godot. Import, press Play.</p></div>
+    <div class="card"><h3>Nothing borrowed</h3><p>Art, sound effects and music are all made in-house. No third-party content, so there is nothing extra to license or credit.</p></div>
+  </div>
+
+  <h2 id="contact">Contact</h2>
+  <p class="lead">Questions, custom work or support: message us on <a href="https://bsky.app/profile/lumiolab.bsky.social" style="color:var(--gold)">Bluesky</a> or through any of our store pages.</p>
+
+  <footer>© 2026 LumioLab · <a href="products.html">Products</a></footer>
+</div>
+<script>window.goatcounter = { path: "/" };</script>
+<script data-goatcounter="https://lumiolab.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
