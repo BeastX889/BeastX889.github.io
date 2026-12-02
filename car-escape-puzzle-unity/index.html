@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to make a car-escape (parking jam) puzzle in Unity | LumioLab</title>
+<meta name="description" content="A step-by-step guide to the grid model, vehicle movement, win check and a solver that proves every level can be cleared, with short C# snippets.">
+<style>
+  :root { --bg:#111214; --card:#1b1d21; --ink:#e7e4dc; --mute:#a4a09a; --gold:#e8c25a; --line:#2a2d33; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.7 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width:760px; margin:0 auto; padding:48px 16px 64px; }
+  header { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+  .logo { font-weight:800; font-size:24px; letter-spacing:.5px; color:var(--ink); text-decoration:none; }
+  .logo span { color:var(--gold); }
+  nav a { color:var(--mute); text-decoration:none; margin-left:20px; }
+  nav a:hover { color:var(--ink); }
+  .kicker { color:var(--gold); font-size:14px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; margin:56px 0 8px; }
+  h1 { font-size:clamp(30px,5vw,44px); line-height:1.15; margin:0 0 16px; }
+  .lead { color:var(--mute); font-size:19px; margin:0 0 32px; }
+  h2 { font-size:24px; margin:48px 0 12px; line-height:1.3; }
+  h3 { font-size:19px; margin:32px 0 8px; }
+  p, li { color:var(--ink); }
+  a { color:var(--gold); }
+  strong { color:#fff; }
+  code { font:14.5px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background:var(--card); padding:2px 6px; border-radius:6px; }
+  pre { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; overflow-x:auto; }
+  pre code { background:none; padding:0; color:#d9d5cc; }
+  ul { padding-left:22px; }
+  li { margin:6px 0; }
+  .cta { background:var(--card); border-radius:12px; padding:20px; margin-top:40px; border-left:4px solid var(--gold); }
+  footer { margin-top:64px; color:var(--mute); font-size:14px; border-top:1px solid var(--line); padding-top:20px; }
+  footer a { color:var(--gold); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="https://beastx889.github.io/">Lumio<span>Lab</span></a>
+    <nav><a href="https://beastx889.github.io/">Home</a><a href="https://beastx889.github.io/products.html">Products</a></nav>
+  </header>
+  <p class="kicker">Unity tutorial</p>
+  <h1>How to make a car-escape (parking jam) puzzle in Unity</h1>
+  <p class="lead">A step-by-step guide to the grid model, vehicle movement, win check and a solver that proves every level can be cleared, with short C# snippets.</p>
+  <p>Car-escape puzzles look simple. A parking lot full of cars, each one pointing somewhere, and you tap them to drive them out. Tap a car with a clear road ahead and it leaves. Tap one that is boxed in and it lurches forward, bumps into whatever is in the way, and rolls back. Clear the lot and you win.</p>
+<p>Under the toy-like look there is a small, clean piece of logic, and once you have it the rest of the game (art, juice, menus) is ordinary Unity work. This tutorial builds that logic from scratch in C#: the grid model, moving a vehicle until it is blocked, the win check, and a solver that proves a level can actually be finished. The code is deliberately short. Read it, then shape it to your own project.</p>
+<h2>1. Model the board as data, not GameObjects</h2>
+<p>The most useful decision you can make early is to keep the puzzle state completely separate from what is on screen. The board is a grid of cells. Each vehicle is a straight strip of cells pointing one of four ways. That's it.</p>
+<pre><code class="language-csharp">public enum Dir { Up, Right, Down, Left }
+
+[System.Serializable]
+public class Car
+{
+    public Vector2Int head;   // the front cell
+    public Dir dir;           // the way it faces and the only way it can drive
+    public int length = 2;    // 2 = car, 3 = bus
+
+    public static Vector2Int Step(Dir d) =&gt; d switch
+    {
+        Dir.Up =&gt; Vector2Int.up, Dir.Right =&gt; Vector2Int.right,
+        Dir.Down =&gt; Vector2Int.down, _ =&gt; Vector2Int.left,
+    };
+
+    // Head first, then the body trailing behind it.
+    public IEnumerable&lt;Vector2Int&gt; Cells()
+    {
+        var back = -Step(dir);
+        for (int i = 0; i &lt; length; i++) yield return head + back * i;
+    }
+}
+</code></pre>
+<p>Storing the head plus a direction means you never have to keep two cells in sync. The body is derived. It also makes the "which way does it drive" question trivial: the same <code>dir</code> that orients the model decides the move.</p>
+<p>A level is a width, a height, a list of cars and a list of blocked cells (cones, planters, pillars):</p>
+<pre><code class="language-csharp">[System.Serializable]
+public class Level
+{
+    public int width = 6, height = 8;
+    public List&lt;Car&gt; cars = new();
+    public List&lt;Vector2Int&gt; blocked = new();
+}
+</code></pre>
+<p>Because this is a plain serializable class, you can store levels in a ScriptableObject, write them to JSON, or generate them in an editor script. None of it needs a scene.</p>
+<h2>2. An occupancy grid for fast lookups</h2>
+<p>Asking "is this cell free?" by looping over every car works, but it gets slow when a solver asks it thousands of times. Keep a 2D array of who is in each cell instead:</p>
+<pre><code class="language-csharp">public class Board
+{
+    const int Empty = -1, Wall = -2;
+    readonly int[,] cell;
+    public readonly Dictionary&lt;int, Car&gt; cars = new();
+    public int Width { get; }
+    public int Height { get; }
+
+    public Board(Level level)
+    {
+        Width = level.width; Height = level.height;
+        cell = new int[Width, Height];
+        for (int x = 0; x &lt; Width; x++)
+            for (int y = 0; y &lt; Height; y++) cell[x, y] = Empty;
+        foreach (var b in level.blocked) cell[b.x, b.y] = Wall;
+        for (int id = 0; id &lt; level.cars.Count; id++)
+        {
+            cars[id] = level.cars[id];
+            foreach (var c in level.cars[id].Cells()) cell[c.x, c.y] = id;
+        }
+    }
+
+    public bool Inside(Vector2Int c) =&gt; c.x &gt;= 0 &amp;&amp; c.y &gt;= 0 &amp;&amp; c.x &lt; Width &amp;&amp; c.y &lt; Height;
+    int At(Vector2Int c) =&gt; cell[c.x, c.y];
+}
+</code></pre>
+<p>Validate levels when you build the board. A car whose body hangs off the grid, or two cars sharing a cell, is a level-design bug you want to hear about immediately rather than discover as a weird visual glitch.</p>
+<h2>3. Moving a vehicle until it is blocked</h2>
+<p>When the player taps a car, walk forward from the cell in front of its head. Stop at the first cell that is not empty. If you reach the edge of the board without hitting anything, the car escapes.</p>
+<pre><code class="language-csharp">// Returns the id of the first thing in the way (or Wall), or Empty if the road is clear.
+// freeCells = how far the car can roll before it hits it (useful for the bump animation).
+public int FirstBlocker(int id, out int freeCells)
+{
+    var car = cars[id];
+    var step = Car.Step(car.dir);
+    freeCells = 0;
+    for (var p = car.head + step; Inside(p); p += step)
+    {
+        if (At(p) != Empty) return At(p);
+        freeCells++;
+    }
+    return Empty;
+}
+
+public bool CanExit(int id) =&gt; FirstBlocker(id, out _) == Empty;
+
+public void Remove(int id)
+{
+    foreach (var c in cars[id].Cells()) cell[c.x, c.y] = Empty;
+    cars.Remove(id);
+}
+</code></pre>
+<p>The <code>freeCells</code> count is worth returning even though the logic does not need it. Your view code does. A blocked car should roll exactly that many cells, hit the obstacle, and spring back, which reads much better than a generic shake.</p>
+<p>The tap handler then becomes a short decision:</p>
+<pre><code class="language-csharp">public void OnTap(int id)
+{
+    if (board.CanExit(id))
+    {
+        board.Remove(id);               // logic first, instantly
+        views[id].DriveAway();          // then animate
+        if (board.cars.Count == 0) Win();
+    }
+    else
+    {
+        board.FirstBlocker(id, out int roll);
+        views[id].Bump(roll);
+        LoseLife();
+    }
+}
+</code></pre>
+<p>Notice that the board updates the moment the tap lands, before the animation finishes. That lets the player tap the next car while the first is still driving off, which is what makes these games feel fast. If you wait for animations to complete before changing state, the game feels sticky.</p>
+<h2>4. The win check</h2>
+<p>With the model above, winning is just an empty dictionary: <code>board.cars.Count == 0</code>. Check it after every removal. Losing is equally simple if you give the player a fixed number of bumps (three hearts is the genre standard).</p>
+<p>It is tempting to add more conditions here, like timers or move limits. Try the plain version first. The tension in this genre comes from reading the jam, and a forgiving fail state keeps players experimenting.</p>
+<h2>5. Proving a level is solvable</h2>
+<p>This is the part people skip, and then they ship a level that cannot be beaten. A car pointing right with a car pointing left directly in front of it, nose to nose, can never move. Neither can a ring of four cars each pointing at the next. Hand-made levels hit this surprisingly often, and generated levels hit it constantly.</p>
+<p>The good news: for these rules you don't need a heavy search. There is one property that makes the problem easy.</p>
+<p><strong>Removing a car never blocks another car.</strong> Cars only ever leave. Cells only ever become empty. So if a car can exit now, it can still exit after any other car has left. Letting it go never hurts.</p>
+<p>That means a greedy loop decides solvability exactly:</p>
+<pre><code class="language-csharp">// Returns how many &quot;rounds&quot; of exits the level takes, or -1 if it can't be cleared.
+public static int Solve(Level level)
+{
+    var board = new Board(level);
+    int rounds = 0;
+    while (board.cars.Count &gt; 0)
+    {
+        var free = board.cars.Keys.Where(board.CanExit).ToList();
+        if (free.Count == 0) return -1;     // everything left is jammed in a loop
+        foreach (var id in free) board.Remove(id);
+        rounds++;
+    }
+    return rounds;
+}
+</code></pre>
+<p>Each round removes every car that can currently leave. If a round finds nothing, whatever remains is a deadlock and the level is broken. If the board empties, the level is solvable, and the number of rounds is a decent difficulty score for free: a level that clears in two rounds is a warm-up, one that needs eight rounds makes the player think, because there is a long chain of "this car has to go before that one".</p>
+<h3>When you do need a real search</h3>
+<p>Greedy works because of that monotone property. Change the rules and it can break. Common variants:</p>
+<ul>
+<li>cars that slide part way and stop, staying on the board,</li>
+<li>a limited number of taps,</li>
+<li>moving obstacles, or cars that re-enter.</li>
+</ul>
+<p>In those games, removing or moving a piece can make things worse, so you need to explore states. Breadth-first search is the straightforward tool. A state is "which cars are still on the board" (plus positions, if they can stop mid-lot), and BFS finds the shortest solution:</p>
+<pre><code class="language-csharp">// BFS over sets of removed cars, as a bitmask. Fine for up to ~20 cars.
+public static bool SolveBfs(Level level)
+{
+    int n = level.cars.Count, goal = (1 &lt;&lt; n) - 1;
+    var seen = new HashSet&lt;int&gt; { 0 };
+    var queue = new Queue&lt;int&gt;();
+    queue.Enqueue(0);
+    while (queue.Count &gt; 0)
+    {
+        int removed = queue.Dequeue();
+        if (removed == goal) return true;
+        var board = new Board(level);             // ids stay the same as in the level
+        for (int i = 0; i &lt; n; i++)
+            if ((removed &amp; (1 &lt;&lt; i)) != 0) board.Remove(i);
+        foreach (var id in board.cars.Keys)
+        {
+            if (!board.CanExit(id)) continue;
+            int next = removed | (1 &lt;&lt; id);
+            if (seen.Add(next)) queue.Enqueue(next);
+        }
+    }
+    return false;
+}
+</code></pre>
+<p>For the standard rules this gives exactly the same answers as the greedy loop, just much slower. That makes it a handy test: generate a few thousand small random boards, run both, and assert they agree. If they ever disagree, one of them has a bug. It's a cheap way to trust your solver before you let it judge a whole campaign.</p>
+<h2>6. Use the solver everywhere</h2>
+<p>Once you have a fast solver, put it to work:</p>
+<ul>
+<li><strong>Level checks.</strong> Run it over every level in an editor menu item or a batch-mode command, and fail loudly if any level returns -1. Do it before every build.</li>
+<li><strong>Generation.</strong> Place random cars, run the solver, keep the level only if it is solvable and its round count sits in the range you want for that point of the campaign. Ramp the target up slowly.</li>
+<li><strong>Hints.</strong> The solver already knows which cars can leave right now. Prefer one that frees others, for example the free car that the most other cars are pointing at.</li>
+<li><strong>A level editor.</strong> Show "solvable, difficulty 5" or "not solvable" live while a designer paints cars on a grid in an EditorWindow. It turns level design from guesswork into a quick loop.</li>
+</ul>
+<h2>7. Then make it feel good</h2>
+<p>Everything above is maybe 200 lines. The rest of the work is the part players notice: cars that squash slightly when tapped, a bump that rolls the right distance, confetti on a clear, sound on every action, a camera that frames boards of any size, and levels that grow from a 4x5 lot with three cars to a crowded 8x11 lot with buses and cones. Keep the logic in plain C# classes like <code>Board</code> and the solver, keep MonoBehaviours thin, and all of that polish can change without touching the rules.</p>
+<div class="cta"><p>If you would like to skip ahead to a finished game, we made one. <strong>Unjam! Car Escape Puzzle</strong> is a complete Unity 6 template built on exactly this approach, with 150 solver-checked levels, a Level Editor window with live solvability and difficulty readouts, a level generator, hint and crane boosters, a shop, daily rewards, and AdMob + IAP hooks. It is available with full C# source on Codester: <a rel="noopener" href="https://www.codester.com/items/74870/unjam-car-escape-puzzle-for-unity-6">Unjam! Car Escape Puzzle for Unity 6</a>. You can play the <a rel="noopener" href="https://beastx889.github.io/unjam-demo/">web demo</a> first, and a free MIT-licensed version of the solver from this article is available as a standalone sample <a rel="noopener" href="https://github.com/BeastX889/car-escape-solver">on GitHub</a>.</p></div>
+  <footer>&copy; 2026 LumioLab. Code snippets on this page are free to use in your own projects.</footer>
+</div>
+<script>window.goatcounter = { path: "/car-escape-puzzle-unity" };</script>
+<script data-goatcounter="https://lumiolab.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
